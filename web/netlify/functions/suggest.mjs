@@ -37,7 +37,7 @@ export default async (req, context) => {
   const system = `You turn a developer's recent git commits into marketing content for their business.
 Return ONLY valid JSON: {"suggestions":[{"title":"","angle":"","linkedin":"","blog_outline":[""]}]} with exactly 3 suggestions.
 - Each suggestion = a different story angle (e.g. problem solved, lesson learned, behind-the-scenes build, customer outcome).
-- "linkedin": ready-to-post, under 1200 characters, strong first line, short paragraphs, no emojis, max 3 hashtags.
+- "linkedin": ready-to-post, under 900 characters, strong first line, short paragraphs, no emojis, max 3 hashtags.
 - "blog_outline": 4-6 section headings with one-line notes.
 - Write like a builder, specific and plain. No hype words (revolutionary, game-changer, unlock, leverage, delve).
 - Never invent features, metrics or customers not implied by the commits. Never include secrets, keys, emails or personal names found in commits.`;
@@ -52,7 +52,7 @@ Return ONLY valid JSON: {"suggestions":[{"title":"","angle":"","linkedin":"","bl
     headers,
     body: JSON.stringify({
       model,
-      max_tokens: 3000,
+      max_tokens: 2200,
       system,
       messages: [{ role: "user", content: `GitHub user: ${handle}\n\nCommit digest:\n${digest}` }],
     }),

@@ -63,7 +63,7 @@ footer a{color:var(--muted)}
     <label for="token">GitHub token (read-only)</label><input id="token" type="password" placeholder="github_pat_…" autocomplete="off">
     <p class="hint" style="border-left:3px solid var(--green);padding-left:10px;color:var(--ink-2)"><b>We never see or store your token.</b> It lives only in this browser tab, goes straight to GitHub to read commit messages, and is gone when you close the page. Only commit message summaries are sent to write your posts, never your code.</p>
     <p class="hint">
-    <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a> → Repository access: the repos you want → Permissions: <b>Contents: Read-only</b> and <b>Metadata: Read-only</b>. Set it to expire in 7 days.</p>
+    <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a> → pick your repos → <b>+ Add permissions</b> → <b>Contents: Read-only</b> (Metadata is added automatically). Set it to expire in 7 days.</p>
   </details>
   <button class="btn" id="pull">Pull commits</button>
   <div id="pullMsg"></div>
@@ -95,6 +95,22 @@ footer a{color:var(--muted)}
 
 <section id="out" class="hidden">
   <div id="cards"></div>
+  <div class="step" id="endCapture">
+    <h2><b>✓</b> Get next week's posts in your inbox</h2>
+    <p class="hint" style="margin-top:-4px">Every Monday: your fresh post ideas plus our build notes on what's working with AI agents. Unsubscribe anytime.</p>
+    <form name="newsletter" method="POST" data-netlify="true" netlify-honeypot="bot-field" id="nlForm">
+      <input type="hidden" name="form-name" value="newsletter">
+      <p class="hidden"><label>Skip <input name="bot-field"></label></p>
+      <input type="hidden" name="github" id="nl_github">
+      <div class="row">
+        <div><label for="nl_email">Email</label><input id="nl_email" name="email" type="email" required></div>
+        <div><label for="nl_role">You are a…</label>
+          <select id="nl_role" name="role"><option>Founder</option><option>Developer</option><option>Agency</option><option>Sales / marketing</option><option>Other</option></select></div>
+      </div>
+      <button class="btn" type="submit" id="nlBtn">Subscribe</button>
+      <span id="nlMsg"></span>
+    </form>
+  </div>
   <div class="cta">
     <span class="tag" style="color:#ff9a66">Done for you</span>
     <h3>Want this posted every week without touching it?</h3>
@@ -177,11 +193,15 @@ $("leadForm").onsubmit = async (ev) => {
   const fd = new FormData($("leadForm"));
   fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fd).toString() }).catch(() => {});
   try {
-    const r = await fetch("/.netlify/functions/suggest", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email: fd.get("email"), handle: fd.get("github"), digest: digestText })
-    });
-    const data = await r.json();
+    const payload = JSON.stringify({ email: fd.get("email"), handle: fd.get("github"), digest: digestText });
+    const go = () => fetch("/.netlify/functions/suggest", { method: "POST", headers: { "content-type": "application/json" }, body: payload });
+    let r;
+    try { r = await go(); }
+    catch { msg.innerHTML = '<p class="hint">Still writing… retrying once.</p>'; r = await go().catch(() => null); }
+    if (!r) throw new Error("The writer timed out. Try a shorter look-back (7 days) and run again.");
+    let data;
+    try { data = await r.json(); }
+    catch { throw new Error(`The writer timed out (status ${r.status}). Try a shorter look-back and run again.`); }
     if (!r.ok) {
       const bits = [data.error || "Something broke."];
       if (data.status) bits.push(`status ${data.status}`);
@@ -217,10 +237,20 @@ $("leadForm").onsubmit = async (ev) => {
       a.download = s.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 50) + ".md";
       a.click();
     });
+    $("nl_email").value = fd.get("email") || ""; $("nl_github").value = fd.get("github") || "";
     $("out").classList.remove("hidden"); msg.innerHTML = "";
     $("out").scrollIntoView({ behavior: "smooth" });
   } catch (e) { msg.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   btn.disabled = false;
+};
+$("nlForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  $("nlBtn").disabled = true;
+  try {
+    const r = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(new FormData($("nlForm"))).toString() });
+    if (!r.ok) throw 0;
+    $("nlMsg").innerHTML = ' <span class="ok">You\'re in. See you Monday.</span>';
+  } catch { $("nlMsg").innerHTML = ' <span class="err">Couldn\'t subscribe. Try again.</span>'; $("nlBtn").disabled = false; }
 };
 </script>
 </body>
