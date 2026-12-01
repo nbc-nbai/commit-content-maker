@@ -61,7 +61,8 @@ footer a{color:var(--muted)}
   </div>
   <details id="privBox"><summary>Private repos? Add a read-only token (optional)</summary>
     <label for="token">GitHub token (read-only)</label><input id="token" type="password" placeholder="github_pat_…" autocomplete="off">
-    <p class="hint">Stays in your browser. It's only sent to GitHub, never to our server.
+    <p class="hint" style="border-left:3px solid var(--green);padding-left:10px;color:var(--ink-2)"><b>We never see or store your token.</b> It lives only in this browser tab, goes straight to GitHub to read commit messages, and is gone when you close the page. Only commit message summaries are sent to write your posts, never your code.</p>
+    <p class="hint">
     <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a> → Repository access: the repos you want → Permissions: <b>Contents: Read-only</b> and <b>Metadata: Read-only</b>. Set it to expire in 7 days.</p>
   </details>
   <button class="btn" id="pull">Pull commits</button>
@@ -103,7 +104,7 @@ footer a{color:var(--muted)}
   </div>
 </section>
 
-<footer>Open source: <a id="repoLink" href="https://github.com/nbc-nbai/commit-content-maker">commit-to-content on GitHub</a> · Runs on your public commit messages only.</footer>
+<footer>Open source: <a id="repoLink" href="https://github.com/nbc-nbai/commit-content-maker">commit-to-content on GitHub</a> · Reads commit messages only, never your code. Tokens never leave your browser.</footer>
 </div>
 
 <script>
