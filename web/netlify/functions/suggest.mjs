@@ -1,16 +1,12 @@
 // POST /.netlify/functions/suggest  { email, digest, handle }
-// Env: ANTHROPIC_API_KEY (required), ANTHROPIC_MODEL, PER_EMAIL_DAILY (3), PER_IP_DAILY (10), GLOBAL_DAILY (200), BRAND_CTA_URL
+// Env: ANTHROPIC_API_KEY (required), ANTHROPIC_MODEL, PER_EMAIL_DAILY (3), PER_IP_DAILY (10), GLOBAL_DAILY (200), UNLIMITED_EMAILS, BRAND_CTA_URL
 import { getStore } from "@netlify/blobs";
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-async function bump(store, key, limit) {
-  const n = Number((await store.get(key)) || 0);
-  if (n >= limit) return false;
-  await store.set(key, String(n + 1));
-  return true;
-}
+const count = async (store, key) => Number((await store.get(key)) || 0);
+const bump = async (store, key) => store.set(key, String((await count(store, key)) + 1));
 
 export default async (req, context) => {
   if (req.method !== "POST") return json(405, { error: "POST only" });
@@ -26,12 +22,17 @@ export default async (req, context) => {
   const day = new Date().toISOString().slice(0, 10);
   const ip = context.ip || req.headers.get("x-nf-client-connection-ip") || "unknown";
   const store = getStore("rate-limits");
-  if (!(await bump(store, `g:${day}`, Number(env("GLOBAL_DAILY", 200)))))
-    return json(429, { error: "Daily demo limit reached. Try tomorrow, or run the open-source version." });
-  if (!(await bump(store, `e:${day}:${email}`, Number(env("PER_EMAIL_DAILY", 3)))))
-    return json(429, { error: "You've used today's free generations." });
-  if (!(await bump(store, `i:${day}:${ip}`, Number(env("PER_IP_DAILY", 10)))))
-    return json(429, { error: "Too many requests from this network today." });
+  // Only successful generations count. Emails in UNLIMITED_EMAILS (comma list) skip limits.
+  const unlimited = env("UNLIMITED_EMAILS", "").toLowerCase().split(",").map((x) => x.trim()).includes(email);
+  const keys = { g: `g:${day}`, e: `e:${day}:${email}`, i: `i:${day}:${ip}` };
+  if (!unlimited) {
+    if ((await count(store, keys.g)) >= Number(env("GLOBAL_DAILY", 200)))
+      return json(429, { error: "Daily demo limit reached. Try tomorrow, or run the open-source version." });
+    if ((await count(store, keys.e)) >= Number(env("PER_EMAIL_DAILY", 3)))
+      return json(429, { error: "You've used today's 3 free generations. Come back tomorrow, or book a call and we'll run it for you." });
+    if ((await count(store, keys.i)) >= Number(env("PER_IP_DAILY", 10)))
+      return json(429, { error: "Too many requests from this network today." });
+  }
 
   const system = `You turn a developer's recent git commits into marketing content for their business.
 Return ONLY valid JSON: {"suggestions":[{"title":"","angle":"","linkedin":"","blog_outline":[""]}]} with exactly 3 suggestions.
@@ -78,6 +79,7 @@ Return ONLY valid JSON: {"suggestions":[{"title":"","angle":"","linkedin":"","bl
   const m = text.match(/\{[\s\S]*\}/);
   try {
     const parsed = JSON.parse(m ? m[0] : text);
+    if (!unlimited) await Promise.all([bump(store, keys.g), bump(store, keys.e), bump(store, keys.i)]);
     return json(200, { ...parsed, cta_url: env("BRAND_CTA_URL", "https://calendar.app.google/C8Er4QVaYrBz39cEA") });
   } catch {
     console.error("Parse error", text.slice(0, 300));

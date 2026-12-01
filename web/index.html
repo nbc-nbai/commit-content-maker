@@ -59,9 +59,10 @@ footer a{color:var(--muted)}
     <div><label for="days">Look back</label>
       <select id="days"><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select></div>
   </div>
-  <details><summary>Private repos? Add a token (optional)</summary>
+  <details id="privBox"><summary>Private repos? Add a read-only token (optional)</summary>
     <label for="token">GitHub token (read-only)</label><input id="token" type="password" placeholder="github_pat_…" autocomplete="off">
-    <p class="hint">Used only in your browser to call GitHub. Never sent to our server. Use a fine-grained token with read-only Contents access.</p>
+    <p class="hint">Stays in your browser. It's only sent to GitHub, never to our server.
+    <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a> → Repository access: the repos you want → Permissions: <b>Contents: Read-only</b> and <b>Metadata: Read-only</b>. Set it to expire in 7 days.</p>
   </details>
   <button class="btn" id="pull">Pull commits</button>
   <div id="pullMsg"></div>
@@ -69,7 +70,8 @@ footer a{color:var(--muted)}
 </section>
 
 <section class="step hidden" id="s2">
-  <h2><b>2</b> Where should we send your posts?</h2>
+  <h2><b>2</b> Unlock your posts</h2>
+  <p class="hint" style="margin:-4px 0 6px">Your posts appear right here, ready to copy or download. 3 free runs per day.</p>
   <form name="content-leads" method="POST" data-netlify="true" netlify-honeypot="bot-field" id="leadForm">
     <input type="hidden" name="form-name" value="content-leads">
     <p class="hidden"><label>Skip <input name="bot-field"></label></p>
@@ -151,7 +153,10 @@ $("pull").onclick = async () => {
       commitCount += lines.length;
       parts.push(`## ${r.name}${r.description ? " — " + r.description : ""}\n` + lines.map(l => "- " + l).join("\n"));
     }
-    if (!commitCount) throw new Error(`No commits by ${handle} in the last ${days} days${token ? "" : " in public repos. Add a token for private ones"}.`);
+    if (!commitCount) {
+      if (!token) $("privBox").open = true;
+      throw new Error(`No commits by ${handle} in the last ${days} days${token ? "" : " in public repos. If your work is in private repos, add a read-only token below"}.`);
+    }
     digestText = parts.join("\n\n");
     $("digest").textContent = digestText;
     $("digestBox").classList.remove("hidden");
@@ -192,10 +197,24 @@ $("leadForm").onsubmit = async (ev) => {
         <p class="angle">${esc(s.angle)}</p>
         <div class="post" id="p${i}">${esc(s.linkedin)}</div>
         <button class="copy" data-t="p${i}">Copy LinkedIn post</button>
-        <ul>${(s.blog_outline || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul>
+        <button class="copy" data-dl="${i}">Download post + outline</button>
+        <p class="tag" style="margin-top:16px;color:var(--muted)">Blog outline</p>
+        <ul id="o${i}">${(s.blog_outline || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul>
+        <button class="copy" data-t="o${i}">Copy outline</button>
       </article>`).join("");
-    document.querySelectorAll(".copy").forEach(b => b.onclick = () => {
-      navigator.clipboard.writeText($(b.dataset.t).textContent); b.textContent = "Copied";
+    const sugg = data.suggestions || [];
+    document.querySelectorAll(".copy[data-t]").forEach(b => b.onclick = () => {
+      const el = $(b.dataset.t);
+      const txt = el.tagName === "UL" ? [...el.children].map(li => "- " + li.textContent).join("\n") : el.textContent;
+      navigator.clipboard.writeText(txt); b.textContent = "Copied ✓";
+    });
+    document.querySelectorAll(".copy[data-dl]").forEach(b => b.onclick = () => {
+      const s = sugg[b.dataset.dl];
+      const md = `# ${s.title}\n\n_${s.angle}_\n\n## LinkedIn post\n\n${s.linkedin}\n\n## Blog outline\n\n${(s.blog_outline||[]).map(x=>"- "+x).join("\n")}\n`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
+      a.download = s.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 50) + ".md";
+      a.click();
     });
     $("out").classList.remove("hidden"); msg.innerHTML = "";
     $("out").scrollIntoView({ behavior: "smooth" });

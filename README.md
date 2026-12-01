@@ -23,4 +23,4 @@ Hosted version: enter a GitHub handle, see your commits, get 3 post ideas with r
 - White-label: edit the `BRAND` object at the bottom of `web/index.html` and the CSS variables at the top.
 
 Deploy on Netlify with **base directory = `web`** and set env vars:
-`ANTHROPIC_API_KEY` (required), `ANTHROPIC_MODEL`, `PER_EMAIL_DAILY` (3), `PER_IP_DAILY` (10), `GLOBAL_DAILY` (200), `BRAND_CTA_URL`.
+`ANTHROPIC_API_KEY` (required), `ANTHROPIC_MODEL`, `PER_EMAIL_DAILY` (3), `PER_IP_DAILY` (10), `GLOBAL_DAILY` (200), `UNLIMITED_EMAILS` (comma list, skips limits), `BRAND_CTA_URL`. Only successful generations count toward limits.
