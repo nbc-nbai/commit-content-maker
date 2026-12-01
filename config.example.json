@@ -1,0 +1,9 @@
+{
+  "root": "..",
+  "days": 7,
+  "max_depth": 3,
+  "include_repos": [],
+  "exclude_repos": ["personal-stuff"],
+  "banned_words": [],
+  "never_name": ["client names", "customer names"]
+}
