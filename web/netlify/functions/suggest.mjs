@@ -56,18 +56,22 @@ Return ONLY valid JSON: {"suggestions":[{"title":"","angle":"","linkedin":"","bl
       messages: [{ role: "user", content: `GitHub user: ${handle}\n\nCommit digest:\n${digest}` }],
     }),
   });
-  let r = await call(env("ANTHROPIC_MODEL", "claude-sonnet-4-5"));
+  let model = env("ANTHROPIC_MODEL", "claude-sonnet-4-5");
+  let r = await call(model);
   if (r.status === 404) {
     // Configured model retired/unknown: pick the newest Sonnet this key can use.
     const m = await fetch("https://api.anthropic.com/v1/models?limit=100", { headers });
     const list = m.ok ? (await m.json()).data || [] : [];
     const pick = list.find((x) => /sonnet/i.test(x.id)) || list[0];
-    if (pick) r = await call(pick.id);
+    if (pick) { model = pick.id; r = await call(model); }
+    else if (!m.ok) model += ` (model list failed: ${m.status})`;
   }
   if (!r.ok) {
-    const detail = (await r.text()).slice(0, 300);
-    console.error("Anthropic error", r.status, detail);
-    return json(502, { error: "AI service error", status: r.status });
+    const raw = await r.text();
+    let detail = raw.slice(0, 300);
+    try { detail = JSON.parse(raw).error?.message || detail; } catch {}
+    console.error("Anthropic error", r.status, model, detail);
+    return json(502, { error: "AI service error", status: r.status, model, detail });
   }
   const data = await r.json();
   const text = (data.content || []).map((c) => c.text || "").join("");
@@ -76,6 +80,7 @@ Return ONLY valid JSON: {"suggestions":[{"title":"","angle":"","linkedin":"","bl
     const parsed = JSON.parse(m ? m[0] : text);
     return json(200, { ...parsed, cta_url: env("BRAND_CTA_URL", "https://calendar.app.google/C8Er4QVaYrBz39cEA") });
   } catch {
-    return json(502, { error: "Could not parse AI output" });
+    console.error("Parse error", text.slice(0, 300));
+    return json(502, { error: "Could not parse AI output", detail: text.slice(0, 200) });
   }
 };
