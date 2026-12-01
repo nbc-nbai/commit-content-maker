@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Commit to Content — turn your commits into posts</title>
+<meta name="description" content="Enter your GitHub handle. Get LinkedIn posts and blog outlines written from what you actually shipped this week.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f6f6f3;--paper-2:#ecebe7;--ink:#17222a;--ink-2:#45525b;--muted:#5f6a72;--rule:#e3e1dc;--accent:#b8430f;--green:#2f7d3f;--red:#c0362c;
+--mono:'JetBrains Mono',monospace;--disp:'Bebas Neue',sans-serif;--body:'DM Sans',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--body)}
+.wrap{max-width:880px;margin:0 auto;padding:28px 20px 80px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule);padding-bottom:14px}
+.logo{font:400 26px/1 var(--disp);letter-spacing:.04em;color:var(--ink);text-decoration:none}
+.tag{font:700 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:400 clamp(44px,8vw,78px)/.95 var(--disp);margin:36px 0 10px;letter-spacing:.01em}
+.lede{color:var(--ink-2);max-width:620px;margin:0 0 28px}
+.step{border:1px solid var(--rule);background:#fff;padding:22px;margin:18px 0}
+.step h2{font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;margin:0 0 14px;display:flex;gap:10px;align-items:center}
+.step h2 b{background:var(--ink);color:var(--paper);padding:3px 7px}
+label{display:block;font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 5px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--rule);background:var(--paper);font:15px var(--body);color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media(max-width:620px){.row{grid-template-columns:1fr}}
+.btn{display:inline-block;font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:13px 18px;border:0;background:var(--ink);color:var(--paper);cursor:pointer;margin-top:16px;text-decoration:none}
+.btn.alt{background:var(--accent)}.btn:disabled{opacity:.5;cursor:wait}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+details{margin-top:10px}summary{cursor:pointer;font:500 12px var(--mono);color:var(--muted)}
+pre{background:var(--paper-2);padding:14px;overflow:auto;max-height:280px;font:12.5px/1.5 var(--mono);white-space:pre-wrap}
+.err{color:var(--red);font:500 13px var(--mono);margin-top:10px}
+.ok{color:var(--green);font:500 13px var(--mono)}
+.card{border-top:3px solid var(--ink);background:#fff;padding:20px;margin:16px 0}
+.card h3{font:400 30px/1 var(--disp);margin:6px 0 6px}
+.card .angle{color:var(--ink-2);margin:0 0 12px}
+.post{white-space:pre-wrap;background:var(--paper);border-left:3px solid var(--accent);padding:14px;font-size:15px}
+.card ul{margin:10px 0 0;padding-left:20px}
+.copy{background:none;border:1px solid var(--ink);color:var(--ink);padding:7px 10px;font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;margin-top:10px}
+.cta{background:var(--ink);color:var(--paper);padding:26px;margin-top:28px}
+.cta h3{font:400 38px/1 var(--disp);margin:0 0 8px}.cta p{color:#c9d0d4;margin:0 0 6px}
+.hidden{display:none}
+footer{margin-top:50px;border-top:1px solid var(--rule);padding-top:14px;font:12px var(--mono);color:var(--muted)}
+footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="logo" id="brandName" href="#">No Brainer AI</a><span class="tag">Commit → Content</span></header>
+
+<h1>You shipped it.<br>Now say so.</h1>
+<p class="lede">Enter your GitHub handle. We read what you actually pushed this week and write LinkedIn posts and blog outlines from it. No blank page, no made-up wins.</p>
+
+<section class="step" id="s1">
+  <h2><b>1</b> Pull your commits</h2>
+  <div class="row">
+    <div><label for="handle">GitHub handle</label><input id="handle" placeholder="octocat" autocomplete="off"></div>
+    <div><label for="days">Look back</label>
+      <select id="days"><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select></div>
+  </div>
+  <details><summary>Private repos? Add a token (optional)</summary>
+    <label for="token">GitHub token (read-only)</label><input id="token" type="password" placeholder="github_pat_…" autocomplete="off">
+    <p class="hint">Used only in your browser to call GitHub. Never sent to our server. Use a fine-grained token with read-only Contents access.</p>
+  </details>
+  <button class="btn" id="pull">Pull commits</button>
+  <div id="pullMsg"></div>
+  <details id="digestBox" class="hidden"><summary>See what we found</summary><pre id="digest"></pre></details>
+</section>
+
+<section class="step hidden" id="s2">
+  <h2><b>2</b> Where should we send your posts?</h2>
+  <form name="content-leads" method="POST" data-netlify="true" netlify-honeypot="bot-field" id="leadForm">
+    <input type="hidden" name="form-name" value="content-leads">
+    <p class="hidden"><label>Skip <input name="bot-field"></label></p>
+    <input type="hidden" name="github" id="f_github">
+    <input type="hidden" name="commit_count" id="f_count">
+    <div class="row">
+      <div><label for="f_email">Work email *</label><input id="f_email" name="email" type="email" required></div>
+      <div><label for="f_name">Name</label><input id="f_name" name="name"></div>
+      <div><label for="f_company">Company</label><input id="f_company" name="company"></div>
+      <div><label for="f_chat">Which AI chat do you use?</label>
+        <select id="f_chat" name="ai_chat"><option>Claude</option><option>ChatGPT</option><option>Gemini</option><option>Copilot</option><option>None yet</option></select></div>
+    </div>
+    <label for="f_help">Want us to run this for you every week?</label>
+    <select id="f_help" name="wants_done_for_you"><option value="maybe">Maybe — show me first</option><option value="yes">Yes — set it up for me</option><option value="no">No — I'll DIY</option></select>
+    <label style="text-transform:none;letter-spacing:0;font:14px var(--body);color:var(--ink-2)"><input type="checkbox" name="newsletter" value="yes" checked style="width:auto;margin-right:6px">Send me the weekly build notes (unsubscribe anytime)</label>
+    <button class="btn alt" id="gen" type="submit">Write my posts</button>
+    <div id="genMsg"></div>
+  </form>
+</section>
+
+<section id="out" class="hidden">
+  <div id="cards"></div>
+  <div class="cta">
+    <span class="tag" style="color:#ff9a66">Done for you</span>
+    <h3>Want this posted every week without touching it?</h3>
+    <p>We set up an agent that drafts from your commits every Sunday, you approve with one text, and it publishes to your blog and LinkedIn.</p>
+    <p>We use it ourselves. We get paid when you get paid.</p>
+    <a class="btn alt" id="ctaBtn" href="#">Book a call</a>
+  </div>
+</section>
+
+<footer>Open source: <a id="repoLink" href="https://github.com/nbc-nbai/commit-content-maker">commit-to-content on GitHub</a> · Runs on your public commit messages only.</footer>
+</div>
+
+<script>
+// ---- Brand config: swap these to white-label ----
+const BRAND = {
+  name: "No Brainer AI",
+  url: "https://the-no-brainer.com",
+  ctaUrl: "https://calendar.app.google/C8Er4QVaYrBz39cEA",
+  repo: "https://github.com/nbc-nbai/commit-content-maker"
+};
+document.getElementById("brandName").textContent = BRAND.name;
+document.getElementById("brandName").href = BRAND.url;
+document.getElementById("ctaBtn").href = BRAND.ctaUrl;
+document.getElementById("repoLink").href = BRAND.repo;
+
+const $ = id => document.getElementById(id);
+let digestText = "", commitCount = 0;
+
+async function gh(path, token) {
+  const h = { Accept: "application/vnd.github+json" };
+  if (token) h.Authorization = "Bearer " + token;
+  const r = await fetch("https://api.github.com" + path, { headers: h });
+  if (r.status === 403 || r.status === 429) throw new Error("GitHub rate limit hit. Add a token or try again in an hour.");
+  if (r.status === 404) throw new Error("GitHub user not found.");
+  if (!r.ok) throw new Error("GitHub error " + r.status);
+  return r.json();
+}
+
+$("pull").onclick = async () => {
+  const handle = $("handle").value.trim().replace(/^@/, "");
+  const token = $("token").value.trim();
+  const days = Number($("days").value);
+  const msg = $("pullMsg");
+  if (!/^[a-zA-Z0-9-]{1,39}$/.test(handle)) { msg.innerHTML = '<p class="err">Enter a valid GitHub handle.</p>'; return; }
+  $("pull").disabled = true; msg.innerHTML = '<p class="hint">Reading your repos…</p>';
+  try {
+    const since = new Date(Date.now() - days * 864e5).toISOString();
+    const repos = token
+      ? await gh(`/user/repos?sort=pushed&per_page=30&affiliation=owner,collaborator,organization_member`, token)
+      : await gh(`/users/${handle}/repos?sort=pushed&per_page=30&type=owner`);
+    const recent = repos.filter(r => r.pushed_at >= since && !r.fork).slice(0, 10);
+    const parts = []; commitCount = 0;
+    for (const r of recent) {
+      const commits = await gh(`/repos/${r.full_name}/commits?since=${since}&author=${handle}&per_page=50`, token).catch(() => []);
+      const lines = commits.map(c => c.commit.message.split("\n")[0]).filter(m => !/^Merge /.test(m));
+      if (!lines.length) continue;
+      commitCount += lines.length;
+      parts.push(`## ${r.name}${r.description ? " — " + r.description : ""}\n` + lines.map(l => "- " + l).join("\n"));
+    }
+    if (!commitCount) throw new Error(`No commits by ${handle} in the last ${days} days${token ? "" : " in public repos. Add a token for private ones"}.`);
+    digestText = parts.join("\n\n");
+    $("digest").textContent = digestText;
+    $("digestBox").classList.remove("hidden");
+    $("f_github").value = handle; $("f_count").value = commitCount;
+    msg.innerHTML = `<p class="ok">Found ${commitCount} commits across ${parts.length} repo${parts.length>1?"s":""}.</p>`;
+    $("s2").classList.remove("hidden"); $("f_email").focus();
+  } catch (e) { msg.innerHTML = `<p class="err">${e.message}</p>`; }
+  $("pull").disabled = false;
+};
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+$("leadForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const msg = $("genMsg"), btn = $("gen");
+  btn.disabled = true; msg.innerHTML = '<p class="hint">Writing your posts… about 20 seconds.</p>';
+  const fd = new FormData($("leadForm"));
+  fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fd).toString() }).catch(() => {});
+  try {
+    const r = await fetch("/.netlify/functions/suggest", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: fd.get("email"), handle: fd.get("github"), digest: digestText })
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "Something broke.");
+    if (data.cta_url) $("ctaBtn").href = data.cta_url;
+    $("cards").innerHTML = (data.suggestions || []).map((s, i) => `
+      <article class="card">
+        <span class="tag">Idea ${i + 1}</span>
+        <h3>${esc(s.title)}</h3>
+        <p class="angle">${esc(s.angle)}</p>
+        <div class="post" id="p${i}">${esc(s.linkedin)}</div>
+        <button class="copy" data-t="p${i}">Copy LinkedIn post</button>
+        <ul>${(s.blog_outline || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul>
+      </article>`).join("");
+    document.querySelectorAll(".copy").forEach(b => b.onclick = () => {
+      navigator.clipboard.writeText($(b.dataset.t).textContent); b.textContent = "Copied";
+    });
+    $("out").classList.remove("hidden"); msg.innerHTML = "";
+    $("out").scrollIntoView({ behavior: "smooth" });
+  } catch (e) { msg.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  btn.disabled = false;
+};
+</script>
+</body>
+</html>

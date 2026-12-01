@@ -1,2 +1,4 @@
 config.json
 drafts/
+node_modules/
+.netlify/
