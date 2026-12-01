@@ -1,4 +1,6 @@
+# Site lives in /web. Base is set here so the Netlify UI needs no settings.
 [build]
+  base = "web"
   publish = "."
   functions = "netlify/functions"
 
