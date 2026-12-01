@@ -41,21 +41,34 @@ Return ONLY valid JSON: {"suggestions":[{"title":"","angle":"","linkedin":"","bl
 - Write like a builder, specific and plain. No hype words (revolutionary, game-changer, unlock, leverage, delve).
 - Never invent features, metrics or customers not implied by the commits. Never include secrets, keys, emails or personal names found in commits.`;
 
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
+  const headers = {
+    "x-api-key": env("ANTHROPIC_API_KEY", ""),
+    "anthropic-version": "2023-06-01",
+    "content-type": "application/json",
+  };
+  const call = (model) => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
-    headers: {
-      "x-api-key": env("ANTHROPIC_API_KEY", ""),
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
+    headers,
     body: JSON.stringify({
-      model: env("ANTHROPIC_MODEL", "claude-sonnet-4-5"),
+      model,
       max_tokens: 3000,
       system,
       messages: [{ role: "user", content: `GitHub user: ${handle}\n\nCommit digest:\n${digest}` }],
     }),
   });
-  if (!r.ok) return json(502, { error: "AI service error", status: r.status });
+  let r = await call(env("ANTHROPIC_MODEL", "claude-sonnet-4-5"));
+  if (r.status === 404) {
+    // Configured model retired/unknown: pick the newest Sonnet this key can use.
+    const m = await fetch("https://api.anthropic.com/v1/models?limit=100", { headers });
+    const list = m.ok ? (await m.json()).data || [] : [];
+    const pick = list.find((x) => /sonnet/i.test(x.id)) || list[0];
+    if (pick) r = await call(pick.id);
+  }
+  if (!r.ok) {
+    const detail = (await r.text()).slice(0, 300);
+    console.error("Anthropic error", r.status, detail);
+    return json(502, { error: "AI service error", status: r.status });
+  }
   const data = await r.json();
   const text = (data.content || []).map((c) => c.text || "").join("");
   const m = text.match(/\{[\s\S]*\}/);
